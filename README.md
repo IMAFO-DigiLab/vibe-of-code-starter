@@ -2,12 +2,11 @@
 
 This repository is a template for team projects at the practical session of the workshop "Vibe of Code: Digital Humanities in the Age of LLM Coding" (Vienna, 14–16 December 2026), organised by the Institute for Medieval Research of the Austrian Academy of Sciences and the ERC Consolidator project "The Social Life of Early Medieval Normative Texts" (SOLEMNE, Radboud University).
 
-The starter allows to get the data and defines a single command that must strat the application. Design decisions, the structure of the project, programming languages used, the stack and framework are up to the team as long as `./run.sh` starts the application assuming that 
-the data is available at `DATA_HOME`. 
+The starter allows to get the data and defines a single command that must strat the application. Design decisions, the structure of the project, programming languages used, the stack and framework are up to the team as long as `./run.sh` starts the application assuming that the data is available at `data`. 
 
 | File | What it does                                                                   | Change it? |
 |---|--------------------------------------------------------------------------------|---|
-| `fetch.sh` | gets the data into `DATA_HOME`                                                 | no |
+| `fetch.sh` | gets the data into `DATA_HOME` and creates a symlink from `data`               | no |
 | `run.sh` | the one command: gets the data if it not isn't there yet, then runs `start.sh` | no |
 | `start.sh` | starts your application                                                        | yes: your commands go here |
 
@@ -20,9 +19,9 @@ the data is available at `DATA_HOME`.
 
 ## Getting the data
 
-The download is fairly largeand the venue's network is shared.
+The download is fairly large, and the venue's network is shared.
 
-1. Copy `.env.example` to `.env`, and fill in the link and the password that will be shared before the practical session:
+1. Copy `.env.example` to `.env`, and fill in the link and the password from the organisers' mail:
 
    ```
    cp .env.example .env
@@ -36,22 +35,22 @@ The download is fairly largeand the venue's network is shared.
    ./fetch.sh
    ```
 
-`fetch.sh` downloads the archives, checks each one against its checksum, unzips them into `DATA_HOME`. 
-The data comes with a `README.md`, which describes it: start
-there.
+`fetch.sh` downloads the archives, checks each one against its checksum, unzips them into `DATA_HOME`, and makes `data` in this folder a link to that folder. This configuration allows to run another project, which uses the same data, without redownloading it: `./run.sh` or
+  `./fetch.sh` check whether the data is linked to `data` wherever it is stored physically. 
 
-- **It stopped halfway?** Run it again: the download resumes where it stopped.
-- **A slow line?** `./fetch.sh --light` gets the smaller version of the data where there is one. A plain
-  `./fetch.sh` later adds the rest.
-- **Another repository on the same laptop,** such as another team's, uses the same folder: its `./run.sh` or
-  `./fetch.sh` links its `data` there and downloads nothing, even without a `.env`.
-- **Checking again:** `./fetch.sh --check` checks every file against its checksum, which takes a minute or two. The
-  next `./fetch.sh` downloads again whatever differs.
-- **Another place for the data:** set `DATA_HOME` in `.env`.
-- **In Git Bash,** links don't work, so `data` is a copy, which takes as much disk again. WSL avoids that.
+`./fetch.sh --check` checks every file against its checksum ensuring data integrity. A check might take a couple of minutes. Running another `./fetch.sh` after a check downloads whatever data differs.
 
-Treat `data` as read-only: every repository on the laptop shares it. Your application writes its own files
-elsewhere.
+Links might not work in Git Bash, in which case the data will be copied taking double the space.
+
+The data is accompanied by a `README.md` that contains useful information on where to start.
+
+## Data should be read-only
+Treat `data` as read-only. If your application changes data files or produces derivatives of the data, they should be written elsewhere. Otherwise you might be unable to run the project expecting the data intact.
+
+## Troubleshooting
+- **Download stopped or interrupted?** Rerun the command, and the download resumes where it stopped. Checksum check ensures data integrity. 
+- **Download is too slow?** `./fetch.sh --light` fetches a smaller version of the data. Running `./fetch.sh` later will add a full version beside it.
+- **Where does the data go by default?** Wherever the `DATA_HOME` in `.env` specifies. Default `~/vibe-of-code-data`.
 
 ## Starting your application
 
