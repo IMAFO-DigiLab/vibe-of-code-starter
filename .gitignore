@@ -1,5 +1,5 @@
 /dev
-/data/
+/data
 .idea/
 .DS_Store
 .env
