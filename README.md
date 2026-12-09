@@ -1,31 +1,28 @@
-# Vibe of Code: the starter
+# Vibe of Code: a starter kit
 
-Each team's repository at the workshop "Vibe of Code: Digital Humanities in the Age of LLM Coding" (Vienna, 14–16
-December 2026) starts from this one. The workshop is organised by the Institute for Medieval Research of the Austrian
-Academy of Sciences and the ERC Consolidator project "The Social Life of Early Medieval Normative Texts" (SOLEMNE,
-Radboud University).
+This repository is a template for team projects at the practical session of the workshop "Vibe of Code: Digital Humanities in the Age of LLM Coding" (Vienna, 14–16 December 2026), organised by the Institute for Medieval Research of the Austrian Academy of Sciences and the ERC Consolidator project "The Social Life of Early Medieval Normative Texts" (SOLEMNE, Radboud University).
 
-The starter gets the workshop's data and gives your application one command to start with. It prescribes nothing
-else: no language, no framework, no folder layout. What you build, and how, is up to your team.
+The starter allows to get the data and defines a single command that must strat the application. Design decisions, the structure of the project, programming languages used, the stack and framework are up to the team as long as `./run.sh` starts the application assuming that 
+the data is available at `DATA_HOME`. 
 
-| File | What it does | Change it? |
-|---|---|---|
-| `fetch.sh` | gets the data into `data` | no |
-| `run.sh` | the one command: gets the data when it isn't there yet, then runs `start.sh` | no |
-| `start.sh` | starts your application | yes: your commands go here |
+| File | What it does                                                                   | Change it? |
+|---|--------------------------------------------------------------------------------|---|
+| `fetch.sh` | gets the data into `DATA_HOME`                                                 | no |
+| `run.sh` | the one command: gets the data if it not isn't there yet, then runs `start.sh` | no |
+| `start.sh` | starts your application                                                        | yes: your commands go here |
 
-## What you need
+## Requirements
 
-- A shell with `curl`, `unzip` and `shasum` (or `sha256sum`). macOS and Linux have them; on Windows, use WSL, or Git
+- A shell with `curl`, `unzip` and `shasum` (or `sha256sum`), by default in macOS and Linux. On Windows, use WSL, or Git
   Bash.
 - Free disk: the data takes about 8.5 GB once unzipped, and as much again while an archive is being unzipped, so
   about 18 GB free. The light version (below) needs less than 1 GB.
 
 ## Getting the data
 
-Do it at home, before Wednesday: the download is large, and the venue's network is shared.
+The download is fairly largeand the venue's network is shared.
 
-1. Copy `.env.example` to `.env`, and fill in the link and the password from the organisers' mail:
+1. Copy `.env.example` to `.env`, and fill in the link and the password that will be shared before the practical session:
 
    ```
    cp .env.example .env
@@ -39,8 +36,8 @@ Do it at home, before Wednesday: the download is large, and the venue's network 
    ./fetch.sh
    ```
 
-`fetch.sh` downloads the archives, checks each one against its checksum, unzips them into `~/vibe-of-code-data`, and
-makes `data` in this folder a link to that folder. The data comes with a `README.md`, which describes it: start
+`fetch.sh` downloads the archives, checks each one against its checksum, unzips them into `DATA_HOME`. 
+The data comes with a `README.md`, which describes it: start
 there.
 
 - **It stopped halfway?** Run it again: the download resumes where it stopped.
