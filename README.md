@@ -1,4 +1,4 @@
-# Vibe of Code: a starter kit
+# Vibe of Code: a starter
 
 This repository is a template for team projects at the practical session of the workshop "Vibe of Code: Digital Humanities in the Age of LLM Coding" (Vienna, 14–16 December 2026), organised by the Institute for Medieval Research of the Austrian Academy of Sciences and the ERC Consolidator project "The Social Life of Early Medieval Normative Texts" (SOLEMNE, Radboud University).
 
@@ -23,17 +23,17 @@ The download is fairly large, and the venue's network is shared.
 
 1. Copy `.env.example` to `.env`, and fill in the link and the password from the organisers' mail:
 
-   ```
-   cp .env.example .env
-   ```
+```
+cp .env.example .env
+```
 
    Git ignores `.env`, so the link and its password stay out of the repository.
 
 2. Get the data:
 
-   ```
-   ./fetch.sh
-   ```
+```
+./fetch.sh
+```
 
 `fetch.sh` downloads the archives, checks each one against its checksum, unzips them into `DATA_HOME`, and makes `data` in this folder a link to that folder. This configuration allows to run another project, which uses the same data, without redownloading it: `./run.sh` or
   `./fetch.sh` check whether the data is linked to `data` wherever it is stored physically. 
@@ -45,7 +45,7 @@ Links might not work in Git Bash, in which case the data will be copied taking d
 The data is accompanied by a `README.md` that contains useful information on where to start.
 
 ## Data should be read-only
-Treat `data` as read-only. If your application changes data files or produces derivatives of the data, they should be written elsewhere. Otherwise you might be unable to run the project expecting the data intact.
+Treat `data` as read-only. If your application changes data files or produces derivatives of the data, they should be written elsewhere. Otherwise, you might be unable to run the project that expects the data intact and will have to redownload it.
 
 ## Troubleshooting
 - **Download stopped or interrupted?** Rerun the command, and the download resumes where it stopped. Checksum check ensures data integrity. 
