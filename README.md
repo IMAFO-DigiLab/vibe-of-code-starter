@@ -23,9 +23,8 @@ the structure of the project, the programming languages, the stack and the frame
 
   | Version | Command | Download | On the disk once unzipped | Free disk needed while it unzips |
   |---|---|---|---|---|
-  | Full, with the images as published | `./fetch.sh` | 8.3 GB | 8.4 GB | about 17 GB |
-  | Full, with the images recompressed (JPEG quality 85) | `./fetch.sh --compressed` | 2.9 GB | 3.0 GB | about 6 GB |
-  | Light: thumbnails, no full-size images | `./fetch.sh --light` | 380 MB | 480 MB | under 1 GB |
+  | Full: every image, recompressed (JPEG quality 85) | `./fetch.sh` | 2.9 GB | 3.0 GB | about 6 GB |
+  | Small: thumbnails, no full-size images | `./fetch.sh --small` | 380 MB | 480 MB | under 1 GB |
 
   While an archive is being unzipped, the archive and its files are both on the disk; `fetch.sh` removes the archive
   once it is checked and unzipped. In Git Bash, where `data` is a copy, each repository takes the "once unzipped"
@@ -50,7 +49,8 @@ shared.
    ./fetch.sh
    ```
 
-   Or `./fetch.sh --compressed` or `./fetch.sh --light`, for a smaller version (see the table above).
+   This gets every image, recompressed at JPEG quality 85. For the small version, without the full-size images, run
+   `./fetch.sh --small` (see the table above).
 
 `fetch.sh` downloads the archives, checks each one against its checksum, unzips them into `DATA_HOME`, and makes
 `data` in this folder a link to that folder. This lets another project on the same laptop, i.e., another team's app,
@@ -76,9 +76,9 @@ will have to be downloaded again.
 
 - **Download stopped or interrupted?** Rerun the command, and the download resumes where it stopped. The checksum
   check ensures that the resumed archive is intact.
-- **Download too slow, or too little disk?** `./fetch.sh --compressed` or `./fetch.sh --light` fetches a smaller
-  version of the data (see the table above). Running `./fetch.sh` without the option later downloads the full
-  version, which takes its place: repeat the option to keep the smaller one.
+- **Download too slow, or too little disk?** `./fetch.sh --small` fetches the small version of the data (see the
+  table above). Running `./fetch.sh` without it later downloads the full version, which takes its place: repeat
+  `--small` to keep the small one.
 - **Where does the data go?** Into `~/vibe-of-code-data` by default, or wherever `DATA_HOME` in `.env` specifies.
   If you change it, set the same `DATA_HOME` in the `.env` of every project on the laptop, another team's included:
   otherwise they won't find the data.

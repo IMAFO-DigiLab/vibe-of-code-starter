@@ -7,18 +7,17 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: ./fetch.sh [--compressed | --light] [LINK [PASSWORD]]
+Usage: ./fetch.sh [--small] [LINK [PASSWORD]]
        ./fetch.sh --check
 
   (no link)          the link and its password from .env (DATA_LINK, DATA_PASSWORD); without them, ./data is
                      linked to the data already on this laptop
   LINK [PASSWORD]    a link and its password given here, in place of those in .env
-  --compressed       the version of an archive with its images recompressed, where the folder has one (its name
-                     ends in -compressed): all the data, in less disk
-  --light            the smaller version of an archive where the folder has one (its name ends in -light)
+  --small            the small version of an archive, without the full-size images, where the folder has one
+                     (its name ends in -small)
   --check            checks every unzipped file against its package's checksums.tsv; downloads nothing
 
-Without either option, an archive's full version, which also replaces a compressed or light one fetched before.
+Without --small, the full version, which also replaces a small one fetched before.
 
 The data goes into ~/vibe-of-code-data, or the folder DATA_HOME names in .env.
 EOF
@@ -55,17 +54,14 @@ for tool in curl unzip; do
   command -v "$tool" >/dev/null 2>&1 || die "needs $tool"
 done
 
-version=
+small=no
 check=no
 link=
 password=
 from_command_line=no
 while [ $# -gt 0 ]; do
   case $1 in
-    --compressed | --light)
-      [ -z "$version" ] || [ "$version" = "-${1#--}" ] || die "choose --compressed or --light, not both"
-      version=-${1#--}
-      ;;
+    --small) small=yes ;;
     --check) check=yes ;;
     -h | --help) usage; exit 0 ;;
     -*) die "unknown option $1 (see ./fetch.sh --help)" ;;
@@ -243,24 +239,25 @@ download() {
   die "$zip differs from its checksum in SHA256SUMS, so it was removed: run ./fetch.sh again"
 }
 
-# An archive can come in versions that unzip into the same folder, from the most complete: <name>.zip, the full one;
-# <name>-compressed.zip, its images recompressed; <name>-light.zip, without the full-size images. This laptop takes one
-# version of each: the one --compressed or --light asks for where the folder has it, else the full one. A version that
-# isn't listed with its full one is an archive of its own.
-versions() { printf '%s\n' "$1.zip" "$1-compressed.zip" "$1-light.zip"; }
+# An archive can come in two versions that unzip into the same folder: <name>.zip, the full one, and
+# <name>-small.zip, without the full-size images. This laptop takes one of them: the small one with --small, where
+# the folder has it, else the full one. A small version that isn't listed with its full one is an archive of its own.
+versions() { printf '%s\n' "$1.zip" "$1-small.zip"; }
 
 for zip in $zips; do
   stem=${zip%.zip}
   name=$stem
   case $stem in
-    *-compressed | *-light)
-      if listed "${stem%-*}.zip"; then
-        name=${stem%-*}
+    *-small)
+      if listed "${stem%-small}.zip"; then
+        name=${stem%-small}
       fi
       ;;
   esac
-  wanted=$name$version.zip
-  listed "$wanted" || wanted=$name.zip
+  wanted=$name.zip
+  if [ $small = yes ] && listed "$name-small.zip"; then
+    wanted=$name-small.zip
+  fi
   [ "$zip" = "$wanted" ] || continue
   more_complete=
   for other in $(versions "$name"); do
@@ -271,10 +268,7 @@ for zip in $zips; do
     fi
   done
   if [ -n "$more_complete" ]; then
-    case $more_complete in
-      *-compressed.zip) say "$zip: not needed, the compressed archive is here" ;;
-      *) say "$zip: not needed, the full archive is here" ;;
-    esac
+    say "$zip: not needed, the full archive is here"
     continue
   fi
   if fetched "$zip"; then
