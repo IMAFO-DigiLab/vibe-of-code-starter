@@ -19,8 +19,17 @@ the structure of the project, the programming languages, the stack and the frame
 
 - A shell with `curl`, `unzip` and `shasum` (or `sha256sum`), which macOS and Linux have by default. On Windows, use
   WSL, or Git Bash.
-- Free disk: the data takes about 8.5 GB once unzipped, and as much again while an archive is being unzipped, so
-  about 18 GB free. The light version (below) needs less than 1 GB.
+- Free disk, depending on the version of the data:
+
+  | Version | Download | On the disk once unzipped | Free disk needed while it unzips |
+  |---|---|---|---|
+  | Full, with the images as published | 8.3 GB | 8.4 GB | about 17 GB |
+  | Full, with the images recompressed (JPEG quality 85) | 2.9 GB | 3.0 GB | about 6 GB |
+  | Light (`./fetch.sh --light`): thumbnails, no full-size images | 380 MB | 480 MB | under 1 GB |
+
+  While an archive is being unzipped, the archive and its files are both on the disk; `fetch.sh` removes the archive
+  once it is checked and unzipped. In Git Bash, where `data` is a copy, each repository takes the "once unzipped"
+  figure again.
 
 ## Getting the data
 
