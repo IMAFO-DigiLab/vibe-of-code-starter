@@ -21,11 +21,11 @@ the structure of the project, the programming languages, the stack and the frame
   WSL, or Git Bash.
 - Free disk, depending on the version of the data:
 
-  | Version | Download | On the disk once unzipped | Free disk needed while it unzips |
-  |---|---|---|---|
-  | Full, with the images as published | 8.3 GB | 8.4 GB | about 17 GB |
-  | Full, with the images recompressed (JPEG quality 85) | 2.9 GB | 3.0 GB | about 6 GB |
-  | Light (`./fetch.sh --light`): thumbnails, no full-size images | 380 MB | 480 MB | under 1 GB |
+  | Version | Command | Download | On the disk once unzipped | Free disk needed while it unzips |
+  |---|---|---|---|---|
+  | Full, with the images as published | `./fetch.sh` | 8.3 GB | 8.4 GB | about 17 GB |
+  | Full, with the images recompressed (JPEG quality 85) | `./fetch.sh --compressed` | 2.9 GB | 3.0 GB | about 6 GB |
+  | Light: thumbnails, no full-size images | `./fetch.sh --light` | 380 MB | 480 MB | under 1 GB |
 
   While an archive is being unzipped, the archive and its files are both on the disk; `fetch.sh` removes the archive
   once it is checked and unzipped. In Git Bash, where `data` is a copy, each repository takes the "once unzipped"
@@ -50,13 +50,16 @@ shared.
    ./fetch.sh
    ```
 
+   Or `./fetch.sh --compressed` or `./fetch.sh --light`, for a smaller version (see the table above).
+
 `fetch.sh` downloads the archives, checks each one against its checksum, unzips them into `DATA_HOME`, and makes
 `data` in this folder a link to that folder. This lets another project on the same laptop, i.e., another team's app,
 use the same data without downloading it again: its `./run.sh` or `./fetch.sh` links its own `data` to the data
 already there, even without a `.env`.
 
 `./fetch.sh --check` checks every file against its checksum, ensuring data integrity. A check might take a couple of
-minutes. Running `./fetch.sh` after a check downloads again any archive whose files differ.
+minutes. Running `./fetch.sh` after a check, with the same option as before, downloads again any archive whose files
+differ.
 
 Links might not work in Git Bash, in which case the data is copied into `data`, taking as much disk again for each
 repository.
@@ -73,9 +76,9 @@ will have to be downloaded again.
 
 - **Download stopped or interrupted?** Rerun the command, and the download resumes where it stopped. The checksum
   check ensures that the resumed archive is intact.
-- **Download is too slow?** `./fetch.sh --light` fetches a smaller version of the data: everything but the
-  full-size images, with their thumbnails. Running `./fetch.sh` later downloads the full version, which takes its
-  place.
+- **Download too slow, or too little disk?** `./fetch.sh --compressed` or `./fetch.sh --light` fetches a smaller
+  version of the data (see the table above). Running `./fetch.sh` without the option later downloads the full
+  version, which takes its place: repeat the option to keep the smaller one.
 - **Where does the data go?** Into `~/vibe-of-code-data` by default, or wherever `DATA_HOME` in `.env` specifies.
   If you change it, set the same `DATA_HOME` in the `.env` of every project on the laptop, another team's included:
   otherwise they won't find the data.
