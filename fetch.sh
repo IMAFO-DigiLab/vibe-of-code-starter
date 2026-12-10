@@ -16,9 +16,9 @@ Usage: ./fetch.sh [--compressed | --light] [LINK [PASSWORD]]
   --compressed       the version of an archive with its images recompressed, where the folder has one (its name
                      ends in -compressed): all the data, in less disk
   --light            the smaller version of an archive where the folder has one (its name ends in -light)
+  --check            checks every unzipped file against its package's checksums.tsv; downloads nothing
 
 Without either option, an archive's full version, which also replaces a compressed or light one fetched before.
-  --check            checks every unzipped file against its package's checksums.tsv; downloads nothing
 
 The data goes into ~/vibe-of-code-data, or the folder DATA_HOME names in .env.
 EOF
