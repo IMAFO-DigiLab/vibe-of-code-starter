@@ -7,13 +7,17 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: ./fetch.sh [--light] [LINK [PASSWORD]]
+Usage: ./fetch.sh [--compressed | --light] [LINK [PASSWORD]]
        ./fetch.sh --check
 
   (no link)          the link and its password from .env (DATA_LINK, DATA_PASSWORD); without them, ./data is
                      linked to the data already on this laptop
   LINK [PASSWORD]    a link and its password given here, in place of those in .env
+  --compressed       the version of an archive with its images recompressed, where the folder has one (its name
+                     ends in -compressed): all the data, in less disk
   --light            the smaller version of an archive where the folder has one (its name ends in -light)
+
+Without either option, an archive's full version, which also replaces a compressed or light one fetched before.
   --check            checks every unzipped file against its package's checksums.tsv; downloads nothing
 
 The data goes into ~/vibe-of-code-data, or the folder DATA_HOME names in .env.
@@ -51,14 +55,17 @@ for tool in curl unzip; do
   command -v "$tool" >/dev/null 2>&1 || die "needs $tool"
 done
 
-light=no
+version=
 check=no
 link=
 password=
 from_command_line=no
 while [ $# -gt 0 ]; do
   case $1 in
-    --light) light=yes ;;
+    --compressed | --light)
+      [ -z "$version" ] || [ "$version" = "-${1#--}" ] || die "choose --compressed or --light, not both"
+      version=-${1#--}
+      ;;
     --check) check=yes ;;
     -h | --help) usage; exit 0 ;;
     -*) die "unknown option $1 (see ./fetch.sh --help)" ;;
@@ -236,24 +243,40 @@ download() {
   die "$zip differs from its checksum in SHA256SUMS, so it was removed: run ./fetch.sh again"
 }
 
+# An archive can come in versions that unzip into the same folder, from the most complete: <name>.zip, the full one;
+# <name>-compressed.zip, its images recompressed; <name>-light.zip, without the full-size images. This laptop takes one
+# version of each: the one --compressed or --light asks for where the folder has it, else the full one. A version that
+# isn't listed with its full one is an archive of its own.
+versions() { printf '%s\n' "$1.zip" "$1-compressed.zip" "$1-light.zip"; }
+
 for zip in $zips; do
   stem=${zip%.zip}
+  name=$stem
   case $stem in
-    *-light)
-      if listed "${stem%-light}.zip"; then
-        [ $light = yes ] || continue
-        if fetched "${stem%-light}.zip"; then
-          say "$zip: not needed, the full archive is here"
-          continue
-        fi
-      fi
-      ;;
-    *)
-      if [ $light = yes ] && listed "$stem-light.zip"; then
-        continue
+    *-compressed | *-light)
+      if listed "${stem%-*}.zip"; then
+        name=${stem%-*}
       fi
       ;;
   esac
+  wanted=$name$version.zip
+  listed "$wanted" || wanted=$name.zip
+  [ "$zip" = "$wanted" ] || continue
+  more_complete=
+  for other in $(versions "$name"); do
+    [ "$other" = "$zip" ] && break
+    if fetched "$other"; then
+      more_complete=$other
+      break
+    fi
+  done
+  if [ -n "$more_complete" ]; then
+    case $more_complete in
+      *-compressed.zip) say "$zip: not needed, the compressed archive is here" ;;
+      *) say "$zip: not needed, the full archive is here" ;;
+    esac
+    continue
+  fi
   if fetched "$zip"; then
     say "$zip: already here"
     continue
@@ -263,7 +286,10 @@ for zip in $zips; do
   folders=$(unzip -Z1 "$file" | awk -F/ 'NF > 1 { print $1 }' | sort -u | tr '\n' ' ')
   unzip -q -o "$file" -d "$home" || die "could not unzip $zip: is there enough free disk?"
   printf '%s %s\n' "$(expected "$zip")" "$folders" > "$(record_of "$zip")"
-  rm -f "$file" "$(record_of "$stem-light.zip")"
+  rm -f "$file"
+  for other in $(versions "$name"); do
+    [ "$other" = "$zip" ] || rm -f "$(record_of "$other")"
+  done
   say "$zip: checked and unzipped into $home"
 done
 
