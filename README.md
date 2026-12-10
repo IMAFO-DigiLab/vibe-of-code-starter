@@ -2,8 +2,8 @@
 
 This repository is a template for team projects at the practical session of the workshop "Vibe of Code: Digital
 Humanities in the Age of LLM Coding" (Vienna, 14–16 December 2026), organised by the Institute for Medieval Research
-of the Austrian Academy of Sciences and the ERC Consolidator project "The Social Life of Early Medieval Normative
-Texts" (SOLEMNE, Radboud University).
+of the Austrian Academy of Sciences and the project "The Social Life of Early Medieval Normative
+Texts" (SOLEMNE, Radboud University, ERC Consolidator).
 
 The starter lets you get the data and defines a single command that must start the application. Design decisions,
 the structure of the project, the programming languages, the stack and the framework are up to the team, as long as
@@ -27,7 +27,7 @@ the structure of the project, the programming languages, the stack and the frame
 Get it before the practical session, ideally at home: the download is fairly large, and the venue's network is
 shared.
 
-1. Copy `.env.example` to `.env`, and fill in the link and the password from the organisers' mail:
+1. Copy `.env.example` to `.env`, and fill in the link and the password shared before the practical session by the organisers:
 
    ```
    cp .env.example .env
@@ -42,7 +42,7 @@ shared.
    ```
 
 `fetch.sh` downloads the archives, checks each one against its checksum, unzips them into `DATA_HOME`, and makes
-`data` in this folder a link to that folder. This lets another project on the same laptop, such as another team's,
+`data` in this folder a link to that folder. This lets another project on the same laptop, i.e., another team's app,
 use the same data without downloading it again: its `./run.sh` or `./fetch.sh` links its own `data` to the data
 already there, even without a `.env`.
 
