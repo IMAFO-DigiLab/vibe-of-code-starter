@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
-# Gets the workshop's data. It downloads the archives in the SURFdrive folder that the link shares, checks each one
-# against the folder's SHA256SUMS, unzips it into one folder for this laptop, and makes ./data a link to that folder.
-# Every repository on the laptop shares that folder, and an archive that is already there isn't downloaded again.
+# Gets the workshop's data. The link is to files.tsv in a folder on Google Drive, which lists the folder's files with
+# their checksums and Drive IDs. It downloads the archives listed there, checks each one against its checksum, unzips
+# it into one folder for this laptop, and makes ./data a link to that folder. Every repository on the laptop shares
+# that folder, and an archive that is already there isn't downloaded again. A SURFdrive link, with its password
+# (DATA_PASSWORD, or after the link), works the same way, with the folder's SHA256SUMS.
 
 set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: ./fetch.sh [--small] [LINK [PASSWORD]]
+Usage: ./fetch.sh [--small] [LINK]
        ./fetch.sh --check
 
-  (no link)          the link and its password from .env (DATA_LINK, DATA_PASSWORD); without them, ./data is
-                     linked to the data already on this laptop
-  LINK [PASSWORD]    a link and its password given here, in place of those in .env
+  (no link)          the link from .env (DATA_LINK); without it, ./data is linked to the data already on this
+                     laptop
+  LINK               a link given here, in place of the one in .env
   --small            the small version of an archive, without the full-size images, where the folder has one
                      (its name ends in -small)
   --check            checks every unzipped file against its package's checksums.tsv; downloads nothing
@@ -156,29 +158,58 @@ if [ -z "$link" ]; then
     say "No link in .env: ./data is linked to the data already on this laptop, in $home."
     exit 0
   fi
-  die "no link: copy .env.example to .env and fill in DATA_LINK and DATA_PASSWORD from the organisers' mail"
+  die "no link: copy .env.example to .env and fill in DATA_LINK from the organisers' mail"
 fi
 
-# The link is https://<site>/s/<token> (or .../index.php/s/<token>); the folder it shares is read over WebDAV, with
-# the token as the user name and the link's password as the password.
 link=${link%/}
+not_this_link() {
+  die "the link should look like https://drive.google.com/file/d/<ID>/view, as in the organisers' mail, not $link"
+}
 case $link in
-  http://*/s/* | https://*/s/*) ;;
-  *) die "the link should look like https://surfdrive.surf.nl/s/<token>, not $link" ;;
+  https://drive.google.com/*/folders/*)
+    die "this is the link to a whole folder on Google Drive: put the link from the organisers' mail in DATA_LINK"
+    ;;
+  https://drive.google.com/*/file/d/* | https://drive.google.com/file/d/*)
+    route=google
+    file_id=${link#*/file/d/}
+    file_id=${file_id%%[/?#]*}
+    ;;
+  https://drive.google.com/*'?id='* | https://drive.google.com/*'&id='*)
+    route=google
+    file_id=$(printf '%s' "$link" | sed -n 's/.*[?&]id=\([^&#]*\).*/\1/p')
+    ;;
+  http://*/s/* | https://*/s/*) route=surfdrive ;;
+  *) not_this_link ;;
 esac
-token=${link##*/s/}
-token=${token%%[?#]*}
-case $token in
-  "" | *[!A-Za-z0-9]*) die "the link should look like https://surfdrive.surf.nl/s/<token>, not $link" ;;
-esac
-site=${link%/s/*}
-site=${site%/index.php}
-dav=$site/public.php/webdav
 
-# Downloads a file of the shared folder into OUTPUT, and prints the HTTP status. With a third argument, it resumes
+if [ $route = google ]; then
+  # A file on Google Drive is downloaded by its ID from Google's public address, without signing in; confirm=t skips
+  # the page that warns of files too large for a virus scan. The tests point GOOGLE_DRIVE_DOWNLOAD at localhost.
+  case $file_id in
+    "" | *[!A-Za-z0-9_-]*) not_this_link ;;
+  esac
+  drive=$(printenv GOOGLE_DRIVE_DOWNLOAD || true)
+  drive=${drive:-https://drive.usercontent.google.com/download}
+  site="Google Drive"
+  list=files.tsv
+else
+  # The link is https://<site>/s/<token> (or .../index.php/s/<token>); the folder it shares is read over WebDAV, with
+  # the token as the user name and the link's password as the password.
+  token=${link##*/s/}
+  token=${token%%[?#]*}
+  case $token in
+    "" | *[!A-Za-z0-9]*) not_this_link ;;
+  esac
+  site=${link%/s/*}
+  site=${site%/index.php}
+  dav=$site/public.php/webdav
+  list=SHA256SUMS
+fi
+
+# Downloads a file of the SURFdrive folder into OUTPUT, and prints the HTTP status. With a third argument, it resumes
 # a partial download and shows its progress. The token and password reach curl on its standard input, so they don't
 # show in the list of processes.
-get() {
+surfdrive_get() {
   local login
   login=$(printf '%s' "$token:$password" | sed 's/[\\"]/\\&/g')
   if [ $# -gt 2 ]; then
@@ -190,7 +221,79 @@ get() {
   fi
 }
 
+# Whether a download is a web page: Google answers a file it won't give with one, and the status 200.
+web_page() {
+  local start
+  case $2 in
+    text/html*) return 0 ;;
+  esac
+  start=$(LC_ALL=C head -c 64 "$1" 2>/dev/null | LC_ALL=C tr -d '\000-\040' | LC_ALL=C tr 'A-Z' 'a-z')
+  case $start in
+    '<!doctype'* | '<html'*) return 0 ;;
+  esac
+  return 1
+}
+
+# The same for the folder on Google Drive: files.tsv by the link's ID, the other files by theirs in files.tsv. A web
+# page in place of a file is removed, so that it isn't resumed, and its status is "quota" when Google limits the
+# file's downloads, else "page". When a resumed download gets the whole file again, not its rest, it starts over.
+google_get() {
+  local id=$file_id address answer status type
+  [ "$1" = files.tsv ] || id=$(id_of "$1")
+  case $id in
+    "" | *[!A-Za-z0-9_-]*) die "files.tsv gives no usable ID for $1: tell the organisers" ;;
+  esac
+  address="$drive?id=$id&export=download&confirm=t"
+  if [ $# -gt 2 ]; then
+    answer=$(curl --location --retry 3 --progress-bar --continue-at - \
+      --write-out '%{http_code} %{content_type}' --output "$2" "$address") || {
+      status=$?
+      [ $status = 33 ] || return $status
+      rm -f "$2"
+      answer=$(curl --location --retry 3 --progress-bar --write-out '%{http_code} %{content_type}' \
+        --output "$2" "$address") || return $?
+    }
+  else
+    answer=$(curl --location --retry 3 --silent --show-error --write-out '%{http_code} %{content_type}' \
+      --output "$2" "$address") || return $?
+  fi
+  status=${answer%% *}
+  type=${answer#* }
+  case $status in
+    206 | 416) ;;
+    *)
+      if [ -f "$2" ] && web_page "$2" "$type"; then
+        if grep -i -q -e quota -e 'too many users have viewed or downloaded' "$2"; then
+          status=quota
+        else
+          status=page
+        fi
+        rm -f "$2"
+      fi
+      ;;
+  esac
+  printf '%s' "$status"
+}
+
+get() {
+  if [ $route = google ]; then
+    google_get "$@"
+  else
+    surfdrive_get "$@"
+  fi
+}
+
 refused() {
+  if [ $route = google ]; then
+    case $1 in
+      page) die "Google Drive gave a web page, not $2: the file isn't shared with everyone who has the link, or is" \
+        "gone. Check the link, or tell the organisers" ;;
+      quota) die "Google Drive won't give $2 now: it has been downloaded too often for today. Try again later," \
+        "or ask the organisers" ;;
+      404) die "Google Drive has no $2 behind this link: check the link, or tell the organisers" ;;
+      *) die "Google Drive answered $1 for $2" ;;
+    esac
+  fi
   case $1 in
     401 | 403) die "SURFdrive refused the link or its password: check them (DATA_LINK and DATA_PASSWORD in .env)" ;;
     404) die "SURFdrive has no $2 behind this link: check the link, or tell the organisers" ;;
@@ -199,22 +302,42 @@ refused() {
 }
 
 mkdir -p "$records" "$downloads"
+# The folder's checksums, in SHA256SUMS's form whichever the route. On Google Drive they come from files.tsv, whose
+# columns are name, sha256 and id; its checksums are those of SHA256SUMS on SURFdrive.
 sums=$downloads/SHA256SUMS
-status=$(get SHA256SUMS "$sums") || die "could not reach $site: check the network"
-[ "$status" = 200 ] || refused "$status" SHA256SUMS
+table=$downloads/files.tsv
+id_of() {
+  tr -d '\r' < "$table" | awk -F'\t' -v name="$1" '
+    NR == 1 { for (i = 1; i <= NF; i++) if ($i == "id") c = i; next }
+    c && $1 == name { print $c }' | tail -n 1
+}
+if [ $route = google ]; then
+  status=$(get files.tsv "$table") || die "could not reach Google Drive: check the network"
+  [ "$status" = 200 ] || refused "$status" files.tsv
+  tr -d '\r' < "$table" | awk -F'\t' '
+    NR == 1 {
+      for (i = 1; i <= NF; i++) { if ($i == "name") n = i; if ($i == "sha256") s = i }
+      if (!n || !s) exit 1
+      next
+    }
+    NF { print $s "  " $n }' > "$sums" || die "files.tsv has lines it can't read: tell the organisers"
+else
+  status=$(get SHA256SUMS "$sums") || die "could not reach $site: check the network"
+  [ "$status" = 200 ] || refused "$status" SHA256SUMS
+fi
 
 zips=$(tr -d '\r' < "$sums" | awk 'NF != 2 { exit 1 } $2 ~ /\.zip$/ { print $2 }') ||
-  die "SHA256SUMS has lines it can't read: tell the organisers"
-[ -n "$zips" ] || die "the shared folder lists no archives in its SHA256SUMS: tell the organisers"
+  die "$list has lines it can't read: tell the organisers"
+[ -n "$zips" ] || die "the shared folder lists no archives in its $list: tell the organisers"
 for zip in $zips; do
   case $zip in
-    /* | *..* | *[!A-Za-z0-9._/-]*) die "unexpected name in SHA256SUMS: $zip" ;;
+    /* | *..* | *[!A-Za-z0-9._/-]*) die "unexpected name in $list: $zip" ;;
   esac
 done
 
 listed() { printf '%s\n' "$zips" | grep -Fqx -- "$1"; }
 expected() { tr -d '\r' < "$sums" | awk -v name="$1" '$2 == name { print $1 }' | tail -n 1; }
-# Whether the archive, as SHA256SUMS has it now, is unzipped here.
+# Whether the archive, as the folder's checksums have it now, is unzipped here.
 fetched() { [ -f "$(record_of "$1")" ] && [ "$(cut -d' ' -f1 < "$(record_of "$1")")" = "$(expected "$1")" ]; }
 matches() { [ "$(sha256 "$2" | cut -d' ' -f1)" = "$(expected "$1")" ]; }
 
@@ -236,7 +359,7 @@ download() {
     download "$zip" "$file"
     return
   fi
-  die "$zip differs from its checksum in SHA256SUMS, so it was removed: run ./fetch.sh again"
+  die "$zip differs from its checksum in $list, so it was removed: run ./fetch.sh again"
 }
 
 # An archive can come in two versions that unzip into the same folder: <name>.zip, the full one, and
