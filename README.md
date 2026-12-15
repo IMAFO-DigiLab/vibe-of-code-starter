@@ -33,15 +33,16 @@ the structure of the project, the programming languages, the stack and the frame
 ## Getting the data
 
 Get it before the practical session, ideally at home: the download is fairly large, and the venue's network is
-shared.
+shared. On a fast line, the full version takes about 2 minutes.
 
-1. Copy `.env.example` to `.env`, and fill in the link and the password shared before the practical session by the organisers:
+1. Copy `.env.example` to `.env`, and fill in `DATA_LINK` with the link the organisers shared before the practical
+   session:
 
    ```
    cp .env.example .env
    ```
 
-   Git ignores `.env`, so the link and its password stay out of the repository.
+   Git ignores `.env`, so the link stays out of the repository.
 
 2. Get the data:
 
